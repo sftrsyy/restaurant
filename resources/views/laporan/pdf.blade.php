@@ -177,7 +177,7 @@
         </div>
         <div class="info-row">
             <span class="info-label">Total Data:</span>
-            <span class="info-value">{{ $laporan->count() }} transaksi</span>
+            <span class="info-value">{{ $totalTransaksi ?? $laporan->count() }} transaksi</span>
         </div>
     </div>
 
@@ -218,9 +218,15 @@
                         <td>{{ \Carbon\Carbon::parse($item->created_at)->format('d/m/Y H:i') }}</td>
                         <td>#{{ $item->idtransaksi }}</td>
                         <td>{{ $item->pelanggan->namapelanggan ?? 'N/A' }}</td>
-                        <td>{{ $item->pesanan->menu->namamenu ?? 'N/A' }}</td>
+                        <td>
+                            @foreach($item->pesanan_list as $pesanan)
+                                @if($pesanan)
+                                    • {{ $pesanan->menu->namamenu ?? 'Menu tidak ditemukan' }} (x{{ $pesanan->jumlah }})<br>
+                                @endif
+                            @endforeach
+                        </td>
                         <td class="text-center">{{ $item->meja }}</td>
-                        <td class="text-center">{{ $item->pesanan->jumlah ?? 'N/A' }}</td>
+                        <td class="text-center">{{ collect($item->pesanan_list)->filter()->sum('jumlah') }}</td>
                         <td class="text-right currency">Rp {{ number_format($item->total, 0, ',', '.') }}</td>
                         <td class="text-right currency">Rp {{ number_format($item->bayar, 0, ',', '.') }}</td>
                         <td class="text-right currency">Rp {{ number_format($item->bayar - $item->total, 0, ',', '.') }}</td>
@@ -240,6 +246,7 @@
     </div>
 </body>
 </html>
+
 
 
 

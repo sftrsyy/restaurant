@@ -223,15 +223,31 @@
 
     <div class="order-details">
         <div class="section-title">Detail Pesanan</div>
-        <div class="order-item">
-            <div>
-                <div class="item-name">{{ $transaksi->pesanan->menu->namamenu ?? 'Menu tidak ditemukan' }}</div>
-                <div class="item-details">Jumlah: {{ $transaksi->pesanan->jumlah ?? 'N/A' }} porsi</div>
+        @if(isset($transaksi->pesanan_list))
+            @foreach($transaksi->pesanan_list as $pesanan)
+                @if($pesanan)
+                    <div class="order-item">
+                        <div>
+                            <div class="item-name">{{ $pesanan->menu->namamenu ?? 'Menu tidak ditemukan' }}</div>
+                            <div class="item-details">Jumlah: {{ $pesanan->jumlah ?? 'N/A' }} porsi</div>
+                        </div>
+                        <div class="item-price">
+                            Rp {{ number_format(($pesanan->menu->harga ?? 0) * ($pesanan->jumlah ?? 1), 0, ',', '.') }}
+                        </div>
+                    </div>
+                @endif
+            @endforeach
+        @else
+            <div class="order-item">
+                <div>
+                    <div class="item-name">{{ $transaksi->pesanan->menu->namamenu ?? 'Menu tidak ditemukan' }}</div>
+                    <div class="item-details">Jumlah: {{ $transaksi->pesanan->jumlah ?? 'N/A' }} porsi</div>
+                </div>
+                <div class="item-price">
+                    Rp {{ number_format(($transaksi->pesanan->menu->harga ?? 0) * ($transaksi->pesanan->jumlah ?? 1), 0, ',', '.') }}
+                </div>
             </div>
-            <div class="item-price">
-                Rp {{ number_format(($transaksi->pesanan->menu->harga ?? 0) * ($transaksi->pesanan->jumlah ?? 1), 0, ',', '.') }}
-            </div>
-        </div>
+        @endif
     </div>
 
     <div class="divider"></div>
@@ -262,6 +278,7 @@
     </div>
 </body>
 </html>
+
 
 
 

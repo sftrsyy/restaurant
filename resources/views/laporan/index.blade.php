@@ -59,6 +59,7 @@
                             <th>Meja</th>
                             <th>Total</th>
                             <th>Bayar</th>
+                            <th>Kembalian</th>
                             <th>Tanggal</th>
                         </tr>
                     </thead>
@@ -67,11 +68,20 @@
                             <tr>
                                 <td>#{{ $t->idtransaksi }}</td>
                                 <td>{{ $t->pelanggan->namapelanggan ?? '-' }}</td>
-                                <td>#{{ $t->idpesanan }}</td>
+                                <td>
+                                    <ul style="margin: 0; padding-left: 20px; list-style-type: none;">
+                                        @foreach($t->pesanan_list as $pesanan)
+                                            @if($pesanan)
+                                                <li>{{ $pesanan->menu->namamenu ?? 'Menu tidak ditemukan' }} (x{{ $pesanan->jumlah }})</li>
+                                            @endif
+                                        @endforeach
+                                    </ul>
+                                </td>
                                 <td>{{ $t->meja }}</td>
                                 <td>Rp {{ number_format($t->total, 0, ',', '.') }}</td>
                                 <td>Rp {{ number_format($t->bayar, 0, ',', '.') }}</td>
-                                <td>{{ $t->created_at->format('d/m/Y') }}</td>
+                                <td style="color:#7aba3a; font-weight:bold;">Rp {{ number_format($t->bayar - $t->total, 0, ',', '.') }}</td>
+                                <td>{{ $t->created_at->format('d/m/Y H:i') }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -82,7 +92,8 @@
         </div>
 
         <div class="summary">
-            Total Pendapatan: Rp {{ number_format($totalPendapatan ?? 0, 0, ',', '.') }}
+            <div style="margin-bottom: 10px;">Total Transaksi: {{ $totalTransaksi ?? 0 }} transaksi</div>
+            <div>Total Pendapatan: Rp {{ number_format($totalPendapatan ?? 0, 0, ',', '.') }}</div>
         </div>
     </div>
 </body>

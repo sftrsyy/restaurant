@@ -137,7 +137,31 @@ class TransaksiController extends Controller
 
     public function downloadPDF(string $id)
     {
-        $transaksi = transaksi::with(['pelanggan', 'pesanan.menu'])->findOrFail($id);
+        $transaksiFirst = transaksi::with(['pelanggan', 'pesanan.menu'])->findOrFail($id);
+        
+        // Ambil semua transaksi yang terkait (pelanggan + meja + waktu yang sama dalam 1 menit)
+        $startTime = $transaksiFirst->created_at->copy();
+        $endTime = $transaksiFirst->created_at->copy()->addMinutes(1);
+        
+        $transaksiGroup = transaksi::with(['pelanggan', 'pesanan.menu'])
+            ->where('idpelanggan', $transaksiFirst->idpelanggan)
+            ->where('meja', $transaksiFirst->meja)
+            ->whereBetween('created_at', [$startTime, $endTime])
+            ->orderBy('created_at', 'asc')
+            ->get();
+        
+        // Kelompokkan dan hitung total
+        $transaksi = (object) [
+            'idtransaksi' => $transaksiFirst->idtransaksi,
+            'pelanggan' => $transaksiFirst->pelanggan,
+            'meja' => $transaksiFirst->meja,
+            'created_at' => $transaksiFirst->created_at,
+            'pesanan_list' => $transaksiGroup->map(function ($t) {
+                return $t->pesanan;
+            }),
+            'total' => $transaksiGroup->sum('total'),
+            'bayar' => $transaksiGroup->sum('bayar'),
+        ];
         
         $filename = 'Transaksi_' . $transaksi->idtransaksi . '_' . $transaksi->created_at->format('Y-m-d') . '.pdf';
         

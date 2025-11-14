@@ -23,10 +23,30 @@ class LaporanController extends Controller
             $query->whereDate('created_at', '<=', $end);
         }
 
-        $laporan = $query->with(['pelanggan', 'pesanan'])->orderBy('created_at', 'desc')->get();
+        $transaksiList = $query->with(['pelanggan', 'pesanan.menu'])->orderBy('created_at', 'desc')->get();
+        
+        // Kelompokkan transaksi berdasarkan pelanggan + meja + waktu (dalam 1 menit)
+        $laporan = $transaksiList->groupBy(function ($item) {
+            return $item->idpelanggan . '_' . $item->meja . '_' . $item->created_at->format('Y-m-d H:i');
+        })->map(function ($group) {
+            $first = $group->first();
+            return (object) [
+                'idtransaksi' => $first->idtransaksi,
+                'pelanggan' => $first->pelanggan,
+                'meja' => $first->meja,
+                'created_at' => $first->created_at,
+                'pesanan_list' => $group->map(function ($t) {
+                    return $t->pesanan;
+                }),
+                'total' => $group->sum('total'),
+                'bayar' => $group->sum('bayar'),
+            ];
+        })->values();
+        
         $totalPendapatan = $laporan->sum('total');
+        $totalTransaksi = $laporan->count();
 
-        return view('laporan.index', compact('laporan', 'start', 'end', 'totalPendapatan'));
+        return view('laporan.index', compact('laporan', 'start', 'end', 'totalPendapatan', 'totalTransaksi'));
     }
 
     public function downloadPDF(Request $request)
@@ -43,7 +63,26 @@ class LaporanController extends Controller
             $query->whereDate('created_at', '<=', $end);
         }
 
-        $laporan = $query->with(['pelanggan', 'pesanan.menu'])->orderBy('created_at', 'desc')->get();
+        $transaksiList = $query->with(['pelanggan', 'pesanan.menu'])->orderBy('created_at', 'desc')->get();
+        
+        // Kelompokkan transaksi berdasarkan pelanggan + meja + waktu (dalam 1 menit)
+        $laporan = $transaksiList->groupBy(function ($item) {
+            return $item->idpelanggan . '_' . $item->meja . '_' . $item->created_at->format('Y-m-d H:i');
+        })->map(function ($group) {
+            $first = $group->first();
+            return (object) [
+                'idtransaksi' => $first->idtransaksi,
+                'pelanggan' => $first->pelanggan,
+                'meja' => $first->meja,
+                'created_at' => $first->created_at,
+                'pesanan_list' => $group->map(function ($t) {
+                    return $t->pesanan;
+                }),
+                'total' => $group->sum('total'),
+                'bayar' => $group->sum('bayar'),
+            ];
+        })->values();
+        
         $totalPendapatan = $laporan->sum('total');
         $totalTransaksi = $laporan->count();
 
